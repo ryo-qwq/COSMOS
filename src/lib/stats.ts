@@ -139,7 +139,8 @@ export function analyzeDataset(
   let railedA0Count = 0;
 
   for (const rec of dataset.rawRecords) {
-    if (rec.adc >= 1023) {
+    const railedThreshold = rec.protocol === 'ohashi' ? 4095 : 1023;
+    if (rec.adc >= railedThreshold) {
       railedA0Count++;
     }
 
@@ -251,10 +252,16 @@ export function buildSipmHistogram(
   analyzedList: AnalyzedDataset[],
   binCount = 24,
   minMv = 15,
-  maxMv = 1500,
+  maxMv?: number,
 ): HistogramBin[] {
+  const hasOhashi = analyzedList.some(
+    (item) =>
+      item.dataset.protocol === 'ohashi' ||
+      item.validRecords.some((r) => r.protocol === 'ohashi' || r.sipm_mV > 1500),
+  );
+  const resolvedMaxMv = maxMv ?? (hasOhashi ? 3500 : 1500);
   const logMin = Math.log10(minMv);
-  const logMax = Math.log10(maxMv);
+  const logMax = Math.log10(resolvedMaxMv);
   const step = (logMax - logMin) / binCount;
 
   const edges: number[] = [];
@@ -275,7 +282,7 @@ export function buildSipmHistogram(
     const counts = new Array<number>(binCount).fill(0);
     const total = item.validRecords.length;
     for (const rec of item.validRecords) {
-      if (rec.sipm_mV < minMv || rec.sipm_mV > maxMv) continue;
+      if (rec.sipm_mV < minMv || rec.sipm_mV > resolvedMaxMv) continue;
       const idx = Math.min(
         binCount - 1,
         Math.max(0, Math.floor((Math.log10(rec.sipm_mV) - logMin) / step)),

@@ -5,7 +5,12 @@ import { SerialLivePanel } from './components/experiment/SerialLivePanel';
 import { OperationsDashboard } from './components/operations/OperationsDashboard';
 import { createPresetExperiments } from './lib/presetExperiments';
 import { loadSavedDatasets, saveDatasetLocally } from './lib/localDb';
-import type { DetectorMode, ExperimentDataset, RawEventRecord } from './types/cosmicwatch';
+import type {
+  DetectorMode,
+  DetectorProtocol,
+  ExperimentDataset,
+  RawEventRecord,
+} from './types/cosmicwatch';
 
 export function App() {
   const [mode, setMode] = useState<DashboardMode>('experiment');
@@ -50,6 +55,7 @@ export function App() {
       record: RawEventRecord,
       detectedMode?: DetectorMode,
       detectorName?: string,
+      protocol?: DetectorProtocol,
     ) => {
       setDatasets((prev) => {
         const next = prev.map((ds) => {
@@ -58,6 +64,7 @@ export function App() {
             ...ds,
             detectorMode: detectedMode ?? ds.detectorMode,
             detectorName: detectorName ?? ds.detectorName,
+            protocol: protocol && protocol !== 'unknown' ? protocol : ds.protocol,
             rawRecords: [...ds.rawRecords, record],
           };
           liveSaveCounterRef.current += 1;

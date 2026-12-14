@@ -104,6 +104,16 @@ export function ExperimentDashboard({
       : null;
 
   const totalValidEvents = analyzedVisible.reduce((acc, a) => acc + a.metrics.validCount, 0);
+  const hasOhashiDataset = useMemo(
+    () =>
+      datasets.some(
+        (ds) =>
+          ds.protocol === 'ohashi' || ds.rawRecords.some((r) => r.protocol === 'ohashi'),
+      ),
+    [datasets],
+  );
+  const thresholdMaxMv = hasOhashiDataset ? 2000 : 150;
+  const thresholdStepMv = hasOhashiDataset ? 10 : 5;
 
   const handleFileChange = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -130,6 +140,7 @@ export function ExperimentDashboard({
       sandMassKg: Number(uploadSandMass) || 0,
       detectorMode: parsed.detectedMode !== 'UNKNOWN' ? parsed.detectedMode : uploadMode,
       detectorName: parsed.detectorName,
+      protocol: parsed.protocol,
       source: 'csv',
       createdAt: new Date().toISOString(),
       color,
@@ -286,9 +297,9 @@ export function ExperimentDashboard({
                 <input
                   type="range"
                   min={20}
-                  max={150}
-                  step={5}
-                  value={filterSettings.sipmThresholdMv}
+                  max={thresholdMaxMv}
+                  step={thresholdStepMv}
+                  value={Math.min(filterSettings.sipmThresholdMv, thresholdMaxMv)}
                   onChange={(e) =>
                     setFilterSettings((s) => ({
                       ...s,
@@ -299,8 +310,8 @@ export function ExperimentDashboard({
                 />
                 <div className="mt-1 flex justify-between text-[10px] text-slate-500">
                   <span>20 mV</span>
-                  <span>50 mV（発表基準）</span>
-                  <span>150 mV</span>
+                  <span>{hasOhashiDataset ? '500 mV' : '50 mV（発表基準）'}</span>
+                  <span>{thresholdMaxMv} mV</span>
                 </div>
               </div>
 
@@ -339,10 +350,10 @@ export function ExperimentDashboard({
               <div>
                 <h3 className="flex items-center gap-2 text-base font-semibold text-white">
                   <Upload className="h-4 w-4 text-emerald-400" />
-                  CosmicWatch 実測 CSV の追加読み込み（ローカル自動保存）
+                  実測データ（OHASHI / CosmicWatch）の追加読み込み（ローカル自動保存）
                 </h3>
                 <p className="text-xs text-slate-400">
-                  `cosmicwatch_*.csv` や Arduino シリアル出力テキストをそのまま読み込み可能。読み込んだ生データは IndexedDB に永続化されます。
+                  OHASHI の microSD ログ（`LOG*.TXT`）・CosmicRay Recorder（`.dat` / `.csv`）および旧 CosmicWatch CSV を自動判別して読み込みます。
                 </p>
               </div>
             </div>
@@ -405,7 +416,7 @@ export function ExperimentDashboard({
               <input
                 ref={fileInputRef}
                 type="file"
-                accept=".csv,.txt,.log"
+                accept=".csv,.dat,.txt,.log"
                 onChange={handleFileChange}
                 className="hidden"
               />
@@ -415,7 +426,7 @@ export function ExperimentDashboard({
                 className="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-md shadow-emerald-500/20 hover:bg-emerald-400"
               >
                 <Upload className="h-3.5 w-3.5" />
-                CSV ファイルを選択して追加
+                ファイル（.csv / .dat / .txt）を選択して追加
               </button>
               {uploadNotice && (
                 <span className="inline-flex items-center gap-1.5 text-xs text-emerald-300">

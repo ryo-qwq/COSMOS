@@ -1,4 +1,5 @@
 export type DetectorMode = 'MASTER' | 'SLAVE' | 'UNKNOWN';
+export type DetectorProtocol = 'cosmicwatch' | 'ohashi' | 'unknown';
 
 export interface RawEventRecord {
   pc_time: string;
@@ -8,6 +9,16 @@ export interface RawEventRecord {
   sipm_mV: number;
   deadtime_ms: number;
   temp_C: number;
+  /** 検出器プロトコル種別（未設定時は cosmicwatch 互換として扱う） */
+  protocol?: 'cosmicwatch' | 'ohashi';
+  /** OHASHI 環境センサ: 湿度 [%] */
+  humidity_pct?: number;
+  /** OHASHI 環境センサ: 気圧 [hPa] */
+  pressure_hPa?: number;
+  /** OHASHI 外部検出器デジタル入力 (Dig1..3) */
+  coincidenceDig?: [number, number, number];
+  /** OHASHI 外部検出器アナログ入力 (Ana1..3) */
+  coincidenceAna?: [number, number, number];
   rawLine?: string;
 }
 
@@ -20,6 +31,7 @@ export interface ExperimentDataset {
   sandMassKg: number;
   detectorMode: DetectorMode;
   detectorName?: string;
+  protocol?: DetectorProtocol;
   source: 'preset' | 'csv' | 'serial';
   createdAt: string;
   color: string;
