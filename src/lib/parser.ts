@@ -199,8 +199,8 @@ export function parseCosmicWatchLine(line: string, fallbackTimeIso?: string): Pa
     }
   }
 
-  // --- 2. OHASHI 14列 (CosmicRay Recorder: 第2列または第1列にタイムスタンプ) ---
-  if (parts.length === 14) {
+  // --- 2. OHASHI 14列以上 (CosmicRay Recorder: 第2列または第1列にタイムスタンプ + 13列以上のOHASHIデータ) ---
+  if (parts.length >= 14) {
     if (ISO_LIKE_RE.test(parts[1])) {
       const rec = tryBuildOhashiRecord(
         parts[1],
@@ -246,8 +246,8 @@ export function parseCosmicWatchLine(line: string, fallbackTimeIso?: string): Pa
     }
   }
 
-  // --- 3. OHASHI 13列 (USBシリアル生出力 / microSDログ) ---
-  if (parts.length === 13) {
+  // --- 3. OHASHI 13列以上 (USBシリアル生出力 / microSDログ / 最新FWの18列出力にも対応) ---
+  if (parts.length >= 13) {
     const rec = tryBuildOhashiRecord(
       nowIso,
       Number(parts[0]),
